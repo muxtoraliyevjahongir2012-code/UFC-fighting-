@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>UFC FIGHTING</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#090b10;color:#f5f6f8;font:16px Arial,sans-serif}
+header{padding:22px 18px;background:linear-gradient(130deg,#26090e,#11151d);border-bottom:2px solid #e32636}
+h1{margin:0;letter-spacing:2px}header p,.muted{color:#aab2bf}
+nav{display:flex;gap:8px;overflow:auto;padding:12px;background:#10141b;position:sticky;top:0}
+button{border:1px solid #303744;background:#1a202a;color:white;padding:11px 14px;border-radius:9px;white-space:nowrap}
+button.primary,.active{background:#e32636;border-color:#e32636}
+main{max-width:850px;margin:auto;padding:16px}.panel{background:#151922;border:1px solid #29303b;border-radius:14px;padding:18px;margin:14px 0}
+label{display:block;margin:12px 0 6px;color:#cbd1da}input,select{width:100%;padding:12px;border-radius:8px;border:1px solid #303744;background:#0d1118;color:white}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}.stat{background:#0d1118;padding:13px;border-radius:10px}.stat b{display:block;font-size:22px;margin-top:5px}
+.hidden{display:none}.fight{border-left:4px solid #e32636;padding:12px;background:#0d1118;border-radius:8px;margin:10px 0}.red{color:#ff5968}.msg{white-space:pre-wrap;margin-top:10px}
+footer{text-align:center;color:#9aa3b2;padding:24px}
+</style>
+</head>
+<body>
+<header><h1>UFC <span style="color:#ff5968">FIGHTING</span></h1><p>Твоя карьера. Твой путь к чемпионскому поясу.</p></header>
+<nav>
+<button class="tab primary" data-page="home">Главная</button><button class="tab" data-page="account">Аккаунт</button>
+<button class="tab" data-page="create">Боец</button><button class="tab" data-page="fight">Следующий бой</button>
+<button class="tab" data-page="ranking">Рейтинг</button><button class="tab" data-page="history">История</button>
+</nav>
+<main>
+<section id="home" class="page"><div class="panel"><h2>UFC FIGHTING</h2><p class="muted">Создай бойца, проводи поединки и поднимайся в рейтинге. Войди в аккаунт для облачного сохранения карьеры.</p><div id="session" class="muted">Гостевой режим</div></div>
+<div class="grid"><div class="stat">Рекорд<b id="record">0-0</b></div><div class="stat">Победы<b id="wins">0</b></div><div class="stat">Поражения<b id="losses">0</b></div><div class="stat">Место<b id="rank">—</b></div></div>
+<div class="panel"><h2>Твой боец</h2><div id="summary" class="muted">Боец ещё не создан.</div></div></section>
+<section id="account" class="page hidden"><div class="panel"><h2>Аккаунт игрока</h2><p class="muted">Регистрация и вход по Email.</p>
+<label>Email</label><input id="email" type="email" placeholder="name@example.com"><label>Пароль</label><input id="password" type="password" placeholder="Минимум 6 символов">
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button class="primary" onclick="signUp()">Регистрация</button><button onclick="signIn()">Войти</button><button onclick="signOut()">Выйти</button></div><div id="authMsg" class="msg muted"></div></div></section>
+<section id="create" class="page hidden"><div class="panel"><h2>Создание бойца</h2><label>Имя бойца</label><input id="fighterName" placeholder="Например, Jahongir"><label>Страна</label><input id="country" placeholder="Узбекистан"><label>Возраст</label><input id="age" type="number" min="18" max="40" value="21"><label>Весовая категория</label><select id="division"><option>Лёгкий вес</option><option>Полусредний вес</option><option>Средний вес</option><option>Полулёгкий вес</option><option>Легчайший вес</option><option>Тяжёлый вес</option></select><label>Стиль</label><select id="style"><option>Универсал</option><option>Страйкер</option><option>Борец</option><option>Грэпплер</option></select><button class="primary" onclick="createFighter()">Сохранить бойца</button><div id="createMsg" class="msg muted"></div></div></section>
+<section id="fight" class="page hidden"><div class="panel"><h2>Следующий бой</h2><div id="fightInfo" class="muted">Сначала создай бойца.</div><button class="primary" onclick="simulateFight()">Симулировать бой</button></div></section>
+<section id="ranking" class="page hidden"><div class="panel"><h2>Рейтинг</h2><p class="muted">Текущий рейтинг в карьере. Общий рейтинг игроков подключим отдельно.</p><div id="rankingInfo">Создай бойца.</div></div></section>
+<section id="history" class="page hidden"><div class="panel"><h2>История боёв</h2><div id="historyList" class="muted">Пока боёв нет.</div></div></section>
+</main><footer>UFC FIGHTING · Онлайн-версия в разработке</footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+/* ВСТАВЬ СВОИ ДАННЫЕ SUPABASE В ДВЕ СТРОКИ НИЖЕ */
+const SUPABASE_URL = "https://ukwlzvltconklgmqygpz.supabase.co/rest/v1/";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_AHoIv3eAZeM_xEpU5VSZxw_OgrUAN3m";
+let supabaseClient=null, user=null;
+if(window.supabase && SUPABASE_URL.startsWith("https://") && SUPABASE_PUBLISHABLE_KEY.startsWith("sb_publishable_")){
+  supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+}
+let career={fighter:null,w:0,l:0,history:[],rank:0};
+const $=id=>document.getElementById(id);
+function show(id){document.querySelectorAll('.page').forEach(s=>s.classList.add('hidden'));$(id).classList.remove('hidden');document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('primary',b.dataset.page===id))}
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>show(b.dataset.page)));
+function message(id,text){$(id).textContent=text}
+async function signUp(){
+ if(!supabaseClient)return message('authMsg','Сначала нужно вставить API URL и Publishable key в код сайта.');
+ const email=$('email').value.trim(),password=$('password').value;
+ if(!email||password.length<6)return message('authMsg','Введи Email и пароль минимум из 6 символов.');
+ const {data,error}=await supabaseClient.auth.signUp({email,password});
+ if(error)return message('authMsg',error.message);
+ user=data.user;
+ if(data.session){await loadCareer();message('authMsg','Аккаунт создан. Ты вошёл.')}
+ else message('authMsg','Регистрация создана. Подтверди Email по письму, затем войди через форму.');
+ render();
+}
+async function signIn(){
+ if(!supabaseClient)return message('authMsg','Сначала нужно вставить API URL и Publishable key в код сайта.');
+ const {data,error}=await supabaseClient.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});
+ if(error)return message('authMsg',error.message);
+ user=data.user;await loadCareer();render();message('authMsg','Вход выполнен. Карьера загружена.');
+}
+async function signOut(){if(supabaseClient)await supabaseClient.auth.signOut();user=null;message('authMsg','Ты вышел из аккаунта.');render()}
+async function loadCareer(){
+ if(!supabaseClient||!user)return;
+ const {data,error}=await supabaseClient.from('players').select('career').eq('id',user.id).maybeSingle();
+ if(error){message('authMsg','Не удалось загрузить карьеру: '+error.message);return}
+ if(data&&data.career)career=data.career;
+}
+async function saveCareer(){
+ render();
+ if(supabaseClient&&user){
+  const username=(user.email||'fighter').split('@')[0];
+  const {error}=await supabaseClient.from('players').upsert({id:user.id,username,career},{onConflict:'id'});
+  if(error)alert('Ошибка облачного сохранения: '+error.message);
+ }else localStorage.setItem('ufcfighting_guest_career',JSON.stringify(career));
+}
+function createFighter(){
+ const name=$('fighterName').value.trim();if(!name)return message('createMsg','Введи имя бойца.');
+ career={fighter:{name,country:$('country').value||'Не указана',age:+$('age').value||21,division:$('division').value,style:$('style').value},w:0,l:0,history:[],rank:15};
+ message('createMsg','Боец создан.');saveCareer();show('home');
+}
+function simulateFight(){
+ if(!career.fighter)return $('fightInfo').textContent='Сначала создай бойца.';
+ const rivals=['Александр Волков','Матеуш Гамрот','Рафаэль Физиев','Арман Царукян','Макс Холлоуэй','Джастин Гейджи'];
+ const opponent=rivals[(career.w+career.l)%rivals.length],win=Math.random()<.52;
+ const method=['Единогласное решение','KO','TKO','Сабмишен'][Math.floor(Math.random()*4)];
+ if(win)career.w++;else career.l++;
+ career.rank=Math.max(1,15-career.w*2+career.l);
+ career.history.unshift({opponent,result:(win?'ПОБЕДА':'ПОРАЖЕНИЕ')+' · '+method});
+ saveCareer();
+ $('fightInfo').innerHTML='<div class="fight"><b>'+opponent+'</b><p class="red">'+career.history[0].result+'</p>Рекорд: '+career.w+'-'+career.l+'</div>';
+}
+function render(){
+ const f=career.fighter;
+ $('record').textContent=career.w+'-'+career.l;$('wins').textContent=career.w;$('losses').textContent=career.l;$('rank').textContent=f?'#'+(career.rank||15):'—';
+ $('summary').textContent=f?`${f.name} · ${f.country} · ${f.age} лет · ${f.division} · ${f.style}`:'Боец ещё не создан.';
+ $('session').textContent=user?'Вошёл: '+user.email:'Гостевой режим: карьера хранится только в этом браузере.';
+ $('fightInfo').textContent=f?'Готов к следующему поединку: '+f.name+'.':'Сначала создай бойца.';
+ $('rankingInfo').textContent=f?`${f.division}: #${career.rank||15} · ${f.name} (${career.w}-${career.l})`:'Создай бойца.';
+ $('historyList').innerHTML=career.history.length?career.history.map((x,i)=>'<div class="fight"><b>Бой '+(career.history.length-i)+'</b><br>'+x.opponent+'<br><span class="red">'+x.result+'</span></div>').join(''):'Пока боёв нет.';
+}
+(async()=>{if(supabaseClient){const {data}=await supabaseClient.auth.getSession();user=data.session?.user||null;if(user)await loadCareer()}else{try{const old=localStorage.getItem('ufcfighting_guest_career');if(old)career=JSON.parse(old)}catch(e){}}render()})();
+</script>
+</body></html>
