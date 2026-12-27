@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UFC FIGHTING</title>
+<style>
+:root{--red:#e32636;--bg:#090b10;--panel:#151922;--muted:#9aa3b2;--line:#29303b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f5f6f8;font:16px Arial,sans-serif}
+header{padding:24px 18px;background:linear-gradient(130deg,#24090d,#11151d 65%);border-bottom:2px solid var(--red)}
+h1{margin:0;font-size:30px;letter-spacing:2px}header p{color:#c4c9d2;margin:8px 0 0}
+nav{display:flex;gap:8px;overflow:auto;padding:12px;background:#10141b;position:sticky;top:0}
+button,.tab{border:1px solid var(--line);background:#1a202a;color:white;padding:11px 14px;border-radius:9px;cursor:pointer}
+button.primary,.tab.active{background:var(--red);border-color:var(--red)}
+main{max-width:850px;margin:auto;padding:16px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin:14px 0}
+h2{margin:0 0 14px}label{display:block;color:#cbd1da;margin:12px 0 6px}
+input,select{width:100%;padding:12px;border-radius:8px;border:1px solid var(--line);background:#0d1118;color:white}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px}
+.stat{background:#0d1118;padding:13px;border-radius:10px}.stat b{font-size:22px;display:block;margin-top:5px}
+.muted{color:var(--muted)}.hidden{display:none}.fight{border-left:4px solid var(--red);padding:12px;background:#0d1118;border-radius:8px;margin:10px 0}
+.big{font-size:24px;font-weight:bold}.red{color:#ff5968}
+footer{text-align:center;color:var(--muted);padding:25px}
+</style>
+</head>
+<body>
+<header><h1>UFC <span class="red">FIGHTING</span></h1><p>Твоя карьера. Твои решения. Путь к чемпионскому поясу.</p></header>
+<nav>
+<button class="tab active" data-page="home">Главная</button>
+<button class="tab" data-page="create">Боец</button>
+<button class="tab" data-page="fight">Следующий бой</button>
+<button class="tab" data-page="ranking">Рейтинг</button>
+<button class="tab" data-page="history">История</button>
+</nav>
+<main>
+<section id="home" class="page">
+<div class="panel"><h2>Добро пожаловать в UFC FIGHTING</h2><p class="muted">Создай бойца, начинай карьеру и поднимайся к титулу. Результаты боёв рассчитываются автоматически на основе характеристик.</p><button class="primary" onclick="show('create')">Создать бойца</button></div>
+<div class="grid">
+<div class="stat">Рекорд<b id="record">0-0</b></div>
+<div class="stat">Победы<b id="wins">0</b></div>
+<div class="stat">Поражения<b id="losses">0</b></div>
+<div class="stat">Место в рейтинге<b id="rank">—</b></div>
+</div>
+<div class="panel"><h2>Твой боец</h2><div id="fighterSummary" class="muted">Боец ещё не создан.</div></div>
+</section>
+<section id="create" class="page hidden">
+<div class="panel"><h2>Создание бойца</h2>
+<label>Имя бойца</label><input id="name" placeholder="Например, Jahongir">
+<label>Страна</label><input id="country" placeholder="Узбекистан">
+<label>Возраст</label><input id="age" type="number" min="18" max="40" value="21">
+<label>Весовая категория</label><select id="division"><option>Лёгкий вес</option><option>Полусредний вес</option><option>Средний вес</option><option>Полулёгкий вес</option><option>Легчайший вес</option><option>Тяжёлый вес</option></select>
+<label>Стиль</label><select id="style"><option>Универсал</option><option>Страйкер</option><option>Борец</option><option>Грэпплер</option></select>
+<button class="primary" onclick="createFighter()">Сохранить бойца</button>
+<p class="muted" id="createMessage"></p></div>
+</section>
+<section id="fight" class="page hidden">
+<div class="panel"><h2>Следующий бой</h2><div id="fightInfo" class="muted">Сначала создай бойца.</div><button class="primary" onclick="simulateFight()">Симулировать бой</button></div>
+</section>
+<section id="ranking" class="page hidden"><div class="panel"><h2>Рейтинг дивизиона</h2><p class="muted">Локальный рейтинг твоей карьеры. Онлайн-рейтинг игроков появится после подключения сервера.</p><div id="rankingInfo">Создай бойца, чтобы попасть в рейтинг.</div></div></section>
+<section id="history" class="page hidden"><div class="panel"><h2>История боёв</h2><div id="historyList" class="muted">Пока боёв нет.</div></div></section>
+</main>
+<footer>UFC FIGHTING · Демоверсия</footer>
+<script>
+let state=JSON.parse(localStorage.getItem('ufcfighting')||'null')||{fighter:null,w:0,l:0,history:[],rank:0};
+function save(){localStorage.setItem('ufcfighting',JSON.stringify(state));render()}
+function show(id){document.querySelectorAll('.page').forEach(x=>x.classList.add('hidden'));document.getElementById(id).classList.remove('hidden');document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.page===id))}
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>show(b.dataset.page)));
+function createFighter(){let name=document.getElementById('name').value.trim();if(!name){document.getElementById('createMessage').textContent='Введи имя бойца.';return}
+state.fighter={name,country:document.getElementById('country').value||'Не указана',age:+document.getElementById('age').value||21,division:document.getElementById('division').value,style:document.getElementById('style').value,skill:65};state.w=0;state.l=0;state.history=[];state.rank=0;document.getElementById('createMessage').textContent='Боец создан!';save();show('home')}
+function simulateFight(){if(!state.fighter){document.getElementById('fightInfo').textContent='Сначала создай бойца.';return}
+let f=state.fighter;let opponents=['Александр Волков','Матеуш Гамрот','Рафаэль Физиев','Арман Царукян','Макс Холлоуэй','Джастин Гейджи'];let opp=opponents[(state.w+state.l)%opponents.length];let chance=.48+(f.skill-65)*.012+(Math.random()*.16-.08);let win=Math.random()<Math.max(.15,Math.min(.85,chance));let methods=win?['Единогласное решение','KO','TKO','Сабмишен']:['Единогласное решение','KO','TKO','Сабмишен'];let method=methods[Math.floor(Math.random()*methods.length)];if(win)state.w++;else state.l++;state.rank=Math.max(1,15-state.w*2+state.l);
+let result=(win?'ПОБЕДА':'ПОРАЖЕНИЕ')+' · '+method;state.history.unshift({opp,result});state.fighter.skill=Math.min(90,state.fighter.skill+(win?1:0));save();document.getElementById('fightInfo').innerHTML='<div class="fight"><div class="muted">СОПЕРНИК</div><div class="big">'+opp+'</div><p class="red">'+result+'</p><p>Твой рекорд: '+state.w+'-'+state.l+'</p></div>'}
+function render(){let f=state.fighter;document.getElementById('record').textContent=state.w+'-'+state.l;document.getElementById('wins').textContent=state.w;document.getElementById('losses').textContent=state.l;document.getElementById('rank').textContent=f?'#'+(state.rank||15):'—';document.getElementById('fighterSummary').textContent=f?`${f.name} · ${f.country} · ${f.age} лет · ${f.division} · ${f.style}`:'Боец ещё не создан.';document.getElementById('fightInfo').textContent=f?'Готов к следующему поединку: '+f.name+' против соперника из дивизиона.':'Сначала создай бойца.';document.getElementById('rankingInfo').textContent=f?`${f.division}: #${state.rank||15} · ${f.name} (${state.w}-${state.l})`:'Создай бойца, чтобы попасть в рейтинг.';document.getElementById('historyList').innerHTML=state.history.length?state.history.map((x,i)=>`<div class="fight"><b>Бой ${state.history.length-i}</b><br>${x.opp}<br><span class="red">${x.result}</span></div>`).join(''):'Пока боёв нет.'}
+render();
+</script>
+</body></html>
